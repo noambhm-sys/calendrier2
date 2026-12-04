@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Un petit mot par jour</title>
+<style>
+:root{--bg:#241636;--bg2:#2f1d47;--gold:#f3c46e;--rose:#eaa3b8;--paper:#fff6ec;--ink:#3a2548;--muted:#b9a6cf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{color-scheme:dark;height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg));color:var(--paper);font-family:Georgia,'Times New Roman',serif}
+main{max-width:760px;margin:0 auto;padding:36px 18px 48px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+.sub{margin:0 0 28px;color:var(--muted);max-width:46ch;line-height:1.5}
+#gate{max-width:380px;margin:12vh auto 0;text-align:center}
+#gate input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:10px;border:2px solid #5a4378;background:#31204a;color:var(--paper);text-align:center}
+#gate input:focus-visible,#gate button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#gate button{margin-top:14px;font:inherit;font-weight:700;background:var(--gold);color:#3a2548;border:0;border-radius:999px;padding:11px 26px;cursor:pointer}
+.err{min-height:1.4em;color:var(--rose);margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(6,1fr);gap:14px}}
+.door{aspect-ratio:3/4;border-radius:10px 10px 4px 4px;border:2px solid #5a4378;background:#31204a;color:var(--muted);font:700 22px Georgia,serif;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.door:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.door.ready{border-color:var(--gold);color:var(--gold);background:linear-gradient(#3b2658,#31204a);box-shadow:0 0 18px rgba(243,196,110,.35)}
+.door.ready:hover{transform:translateY(-3px)}
+.door.opened{background:linear-gradient(#ffd98a,#f3a96b);border-color:#ffd98a;color:#5a2f1a;box-shadow:0 0 22px rgba(255,200,120,.55)}
+.door.locked{cursor:not-allowed;opacity:.65}
+dialog{border:0;border-radius:16px;padding:0;background:transparent;max-width:min(92vw,420px);width:100%;color:var(--ink)}
+dialog::backdrop{background:rgba(20,10,32,.78)}
+.card{background:var(--paper);border-radius:16px;padding:30px 26px 24px;text-align:center;border-bottom:6px solid var(--rose)}
+.card .n{font-weight:700;font-size:15px;color:#8a5a78;margin:0 0 14px}
+.card p.note{font:italic 500 clamp(21px,5vw,26px)/1.35 Georgia,serif;margin:0 0 22px}
+.card button{font:700 15px Georgia,serif;background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+.card button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.msg{min-height:1.4em;margin:18px 0 0;color:var(--gold);font-size:15px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.door{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="gate">
+<h1>Pour toi</h1>
+<p class="sub" style="margin-inline:auto">Entre le mot de passe pour ouvrir ton calendrier.</p>
+<input id="pw" type="password" autocomplete="current-password" aria-label="Mot de passe">
+<br><button id="enter">Entrer</button>
+<p class="err" id="err" role="alert"></p>
+</section>
+<section id="cal" hidden>
+<h1>Vingt-quatre jours pour te dire que je t’aime</h1>
+<p class="sub">Un petit mot chaque jour, mais tu ne peux pas tricher 🙄</p>
+<div class="grid" id="grid"></div>
+<p class="msg" id="msg" role="status"></p>
+</section>
+</main>
+<dialog id="dlg" aria-label="Petit mot du jour">
+<div class="card">
+<p class="n" id="dn"></p>
+<p class="note" id="dt"></p>
+<button id="close">Fermer</button>
+</div>
+</dialog>
+<script>
+const SALT="BBfxjwX6CwjGyIF5NRwMvw==",BLOB="Wej5HJygDdQlJABsPDMNQ/HbFcscrOj2QDfbE8SrXYJ+0Sr3Bh2nhFtgQ7AuL9Rs0CE62mOa/FgFXBZC9rU/MKswR8WI3pQnM1rLbXx1GMmlVVPdGotMR359TRxiZ4zizTlCygtcSqxYn9lswlhSzSgHC9usmt3FNG29SqAiFVEDScqasPwrvkXsouXqmjJmdm4PjBLU/Gah1jxAKl4mzojHscF/ATQ7yLEmOpP4m3m9d0jieevw+SfZpzxW11ZPUSbcUI7c83MdexyGPGrf2UXBUIc5EbhQFcTuUv+QWduuZIJKd76zWYqA/SqF3G8xwiXisBS8DiGhTvnDWQls9ryFsH2cU3FEazN1yoTKIjQPsQeLn6SOjn+xpXrXUy/mztY69o8j++V8Y1XII/cF1MgaB8Us4YWNyT3LvRdhz+QZwRTGdqfpPgQxdPvbVWwPNnJ2z6OLIF2l7VyXkpFGBom2S4iXMzQtr/M+cW96XikLNgYsJnNICGGIuVYhQWckMBe6WKxx79zUWXycI5NC5/+C0aoEiDJZaIj9J4OKBHzq9Tdva7MRC+ZtcL4V5VIp+wRNCUSHtdYwWMEhnvRJIl2W/KAbNzeWOGTMYxtK/NVuZ61avwUYrQP/SPOXUUbD5X/x8cVqSiN6ctce5FmAXQW3E0MFjTp78cNkHUtw5mCpdbRHNPj4uJ36XgAlAvqXlXVilR35DaIUFqTT9tRLgZByKyJBc8pRlXiUmbOyQypiSyQPdOteuxZsCCuTTLVXeZQ2RFr1DO5EtTsVkdtBQ61KCP7/7b1RfmB9qjLph5KBHzYgknxYAGXo7mhA12ooi7J2s7wTofK8f5oJbaiJ0CMIIR9PcTHVX5e3ZSZKedC0czZwlY++V9TKh3KteGpetr4Wza44z1Qi6vN/2hbrQdvZ+e4alOCopMjgie5fdHHlzJy4l0l6v6IvA604dn5tucvkOf1zoZI2lRQ7/zNklJIKFyfsPwUnxcM+ExuuoJ7+MDndVImDG4CqKsyp6vs3b4W6TGAW4U8pw/4I2D17cf768DXpuJFkkbtmJxlOY4oNyFq9Xg2NikphqPARltbR66UmsHeQdmv+yHZvhy1917GAAo4rdt3mY9T89IbhYOyLvg8dL8ViyTN+PPWwFMAa5rlaMiIeqHInCiBFhfj0oDUUYb4DGkwmVD9SEkLf6WTM0f7GBRU3VcoRFhIpe36lc3Ss820BeHvnM7+yK17ihwLASlUYC17olSMPnLvaAlVo2qvgWpd4vTAxKK+JVd8ikZ9oEuFI5qf9zaQSE6RrsBkA5As/k7bY31/BmRXZ3DE8EpyAwAX1rQvyJ44HFTtjjZuASoAjK9OZeC6iKx05qTHYKli+XC9Z9JluL+pasnx1+u2w3RkrtBwAUNlU5ThkazgiYFt0ic0iZ8AycqUsgXsaxjdMiK73vPXe8f1xrbl8i5cZIIr/Ch+qF5T20qWR7i118nroKsoqTnkyuwCmeFuAEMkTyUXy5lJogSgVsxw7DFTbtRphZqahKU/lUrTBP05WvV/rGy5e1cNz6w2G8DcG7O8+9Il4PiR7u/Lv/paJJvnT46MczzuiFk4lDkOMJTUK7J08Y2vy0WY33hEXW2uZrr9LGbbqiGj/V0JGZJ4aXSpVr1bm2Qp5krsa7cuBiUJdccCEd4Hre3NardXDjEk7erig1GP2AI7bRDj1pRurWHZldmzT7BJ+Ytqk9LblEDEl7dhKS8Q6BNVTdgWsllIMn+vvPBWACtDsNlcYeP00pHVbFYSL+XS+RZX4ewUH1PftA+JdOXuPcmoQNDzzXnTVFyvSxZOMWQI7gyeWQUZP38T1ceC1AMZNmkEQmbQacFCDTcyQjV8M6RQWlxafS0l12IIb4XUj3mp+//3fN1gsIHplUkPk+vI/Om62STdw0FPXOpxFuIrQ1HXVKW8u/IyKJ/20GFvetn/nzSByxPX7GzzeA4ipDdv0tb1XGelPIXC1ZRxu8Lr/dTAtCUnZb71W10uaW5nRJFnh0mRlIVS8vuuLhs6tGW7rQZxxpdctTHJjC708CzYRr8fyJfXnMzQRFpUwL149SW0QM2xUvjtp/kxP9j5N7+w106qrWSXLMN9++t+ewPY3ZCGZzmNOdp/TNNi2QDlXKzc5nYHy+U7LdWcUIhuz24M/yx+80Ew2syBks8yBgDfRoWvtsnAZ4kSQ04xy965LRU6raR59RcO2Yzrz1HCnhui+cwid2wQh5ylBR1d2NGtHkIZ6SQzUoiXQFIHDO1BDJEeFQZv4XBucBquSCPCf2ynBhDW6JIf1oCbU++KOD/cYQhSzoGSUDxiJwKbZCezd4uL1wjQa7PiFKQGoQy7ABLaOpZfGSTCEVis4qGAVEXpdYQyOjKQ21vM+43qwLiTzcwHLVbTR5Txt7ofoFn0R0WlcQlOadxm53LGL+xT26o+XM9qooobq7duoL2KxyMAitGTOdMrPgoMfJ/fgQA29uVVPxXhsor+hVWr89h1BKh6T3m9SlqqlyaRr4glxKqvN28C0GexQ96C9flZCiJ+bIeE0txCjpzvglgrD4LpTWOCYStXGPr5Oq4QnDO1Fe7j0riX3mKIzRXflG/sfvWUneId63fHpsydzIwqintui+8jj/ALP+c2zo+o+P1CggGSMDdbr5MwBfyHC1ppwkeAxLO9P5Xhk1oRWndvBONqzf4c1tNizz+O8RqGXUIvsz5i0W9dj6gf5Z0OrSOE09Mr/AL7CR1SHT1ltdxyk6kJk/EtKCdSfzDKI9PY2Ay3hr96c7Lts3l7/IMub0e3PgpmkBxuy7kYNMAcg7j/45ZM39ZXKE0H63VBISrFUZ5Mw2195v5LZ+spfRIsWN8p8vk6Sn6zEuz3m7ZzzX5ueQB5Ss2wvUKwji8IclxJBXz5ns5GwDbr5aRGLwRp991ssRB5Qe+JHXFdnGBVD1n39wWEZ2ebP4w339gqKuC4F4ItTh/2zqtEdO39ZBiRT9XFJRHJ910Qq/quIaW+58fh0OJrmD1lYaDJzH8eKjGpyCSrwYfOAo3PFeIVP3raZ01lkt01eDuB8+8rQQ3rboXVtIUpCq0SYTvtxAVDnfB5Ik5lx7iT7M2fi8WGgQ/WyXXgS7sk/+rSugLzTywzDOYD84WY5xE8X3T0T0WlnNOm6uD5eRGUaeXgV/QT9zVZD7VBvESqsBGEPCcLxILGCYifC1dcZsYVprcTsRifj5aS0FJmDSGkeERkkrudIwDcrpm3bT/QLHZEgNY/FpqNqpZrlOZcPqqeyFCIXXzltHA11/EABKyTTe6EMCzJ80c7yQaWodu7ZPgwMkLztO7bujYCWEhzSF2YUNHoQYXJv2Vc8T/Ebiv4JQKgqFlicZaquzALXi6XiThiF34WrUNsw8S95vyeL1lHiDkQmBZqLHEFbtjaMoJ+ZJJsnCVer/9ChqhJ+8ut+XuYfxP9zNHpWG0uBKsvf9LijkKj6fmFXFkRRP2wovxJtuqv563QSFm1XS9rDpVQ6tT8hGk3/fUxx7D7nBrV7DNVs04bgWTjswWOWrdagP4wguPkJuT8mhWgjOFPwHW8X+2kxhwiN/06Chp0JuR1b7bDHUVV11rMpK8ULpN9yr2K+In8kQbj9HKn0FjKDi07YFD+lLSMjGFIHET6aIGarKO7vGp927VVvIznO/xt5iCz6HWBKXfYWfIGqS17E/lN3mL2QxA10rpKH1q+y8lQC4ciViGMmN9Y4qHXcdjAL2qdjct4F4vqePqem4F9f1w+0Dpz0+7jxXNepk6dk9jqxaSiINp3mMMu9aXnt0q05/rf73CaNE89fe4rInHoAWkQxjXHhEVhjASKXJjxkeqq3NMq7XQNVQmhVuba5EwxZb8grOKa27+aPzsAiYuQV6KuUGqmu8L1qL74Q2ocQAwyAEDpd9wKrIWSYla/2WBhI7EvChZNhjQjFl/fwQ/uTbpqvXtse0on6K6G3DHoOEnA4LgQ5YKvAyK1R/RpFOowByIPqAiOPsJ7Egsa5DuJo+FzyL6MRa+SLCUD82dYEAXSD+aPndFWCu7cS/0XC21lN6ftinEz67vZvJTi0FXWm8ntd0Dw=",TOPIC="avent-eab32dea5e6f1c760b";
+const preview=location.hash==='#apercu';
+const $=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function ping(t){if(preview)return;try{fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:t}).catch(()=>{})}catch(e){}}
+async function decrypt(pw){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const d=b64(BLOB);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12));
+ return JSON.parse(new TextDecoder().decode(pt));
+}
+let NOTES=[],seen={};
+try{seen=JSON.parse(localStorage.getItem('avent-ouvertes')||'{}')||{}}catch(e){seen={}}
+function unlocked(n){
+ if(preview)return true;
+ const d=new Date(),y=d.getFullYear();
+ if(y>2026)return true;
+ return y===2026&&d.getMonth()===11&&d.getDate()>=n;
+}
+function paint(){
+ const grid=$('grid');grid.innerHTML='';
+ NOTES.forEach((t,i)=>{
+  const n=i+1,ok=unlocked(n),b=document.createElement('button');
+  b.className='door '+(seen[n]?'opened':ok?'ready':'locked');
+  b.textContent=n;
+  b.setAttribute('aria-label','Porte '+n+(ok?'':' (pas encore ouverte)'));
+  b.onclick=()=>{
+   if(!ok){$('msg').textContent='Patience, cette porte s’ouvrira le '+n+' décembre.';return}
+   $('msg').textContent='';
+   $('dn').textContent='Le '+n+' décembre';
+   $('dt').textContent=t;
+   $('dlg').showModal();
+   if(!seen[n]){ping('Elle a ouvert la porte '+n);}
+   seen[n]=1;
+   try{localStorage.setItem('avent-ouvertes',JSON.stringify(seen))}catch(e){}
+   paint();
+  };
+  grid.appendChild(b);
+ });
+}
+async function tryLogin(pw,silent){
+ try{
+  NOTES=await decrypt(pw.trim());
+ }catch(e){
+  if(!silent)$('err').textContent='Ce n’est pas le bon mot de passe.';
+  return false;
+ }
+ try{localStorage.setItem('avent-mdp',pw.trim())}catch(e){}
+ $('gate').hidden=true;$('cal').hidden=false;
+ ping('Elle s’est connectée au calendrier');
+ paint();
+ return true;
+}
+$('enter').onclick=()=>tryLogin($('pw').value,false);
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin($('pw').value,false)});
+$('close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+try{const s=localStorage.getItem('avent-mdp');if(s)tryLogin(s,true)}catch(e){}
+</script>
+</body>
+</html>
